@@ -2,8 +2,8 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MAX_PHOTO_BYTES, MAX_PHOTO_PIXELS, PACK_NAME, PROTOCOLS, TRANSPARENT_PADDING } from '../constants.ts';
-import { checkFileSize, ffmpeg, probeMedia } from '../libs/ffmpeg.ts';
-import { frameFilter } from '../utils/frameFilter.ts';
+import { checkFileSize, ffmpeg, probeMedia } from '../libs/index.ts';
+import { frameFilter } from '../utils/index.ts';
 import type { ConversionResult, Options } from '../types.ts';
 import { METADATA_RESERVE_BYTES, writePackMetadata } from '../webp/index.ts';
 

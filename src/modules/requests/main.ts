@@ -10,10 +10,9 @@ import { ClipRequiredError } from '#modules/media';
 import type { Connection } from '#modules/whatsapp';
 import { errorMessage } from '../../runtime/terminal.ts';
 import { HOUR_MS, MAX_EXTERNAL_SENDS_PER_HOUR, MAX_INPUT_BYTES, MAX_QUEUE_SIZE, REQUEST_TIMEOUT_MS } from './constants.ts';
-import { createRequestDependencies } from './factories/createRequestDependencies.ts';
-import { DuplicateTracker } from './stores/duplicateTracker/index.ts';
-import { parseMessage, readSelfChatText } from './utils/parseMessage/index.ts';
-import { PendingClips } from './stores/pendingClips/index.ts';
+import { createRequestDependencies } from './factories/index.ts';
+import { DuplicateTracker, PendingClips } from './stores/index.ts';
+import { parseMessage, readSelfChatText } from './utils/index.ts';
 import type { Dependencies, StickerRequest } from './types.ts';
 
 export class RequestHandler {

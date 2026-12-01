@@ -16,9 +16,8 @@
 import { generateWAMessageFromContent, prepareWAMessageMedia, type WASocket } from '@whiskeysockets/baileys';
 import type { Sticker } from '#modules/media';
 import { STICKER_AUDIO_BYTES } from './constants.ts';
-import { createSidecar } from './utils/createSidecar.ts';
-import { buildEnvelope } from './utils/envelope.ts';
-import { installEncoder } from './libs/installEncoder.ts';
+import { buildEnvelope, createSidecar } from './utils/index.ts';
+import { installEncoder } from './libs/index.ts';
 import type { TaggedMessage } from './types.ts';
 
 /** Build the message with optional sound. The caller caches and relays the content. */

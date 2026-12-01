@@ -76,3 +76,29 @@ test('requests groups its implementations by responsibility', () => {
     .map(entry => entry.name);
   assert.deepEqual(uncategorized, []);
 });
+
+test('production consumers enter categories through their index', () => {
+  const roles = new Set(['utils', 'libs', 'services', 'errors', 'providers', 'stores', 'factories']);
+  const files = readdirSync(source, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.ts'));
+  const categories = new Set<string>();
+  for (const file of files.filter(file => file.startsWith('modules' + sep))) {
+    for (let dir = dirname(resolve(source, file)); dir.startsWith(modules); dir = dirname(dir)) {
+      if (roles.has(dir.split(sep).at(-1)!)) categories.add(dir);
+    }
+  }
+  const violations: string[] = [];
+  for (const file of files) {
+    const from = resolve(source, file);
+    for (const { fileName } of ts.preProcessFile(readFileSync(from, 'utf8')).importedFiles) {
+      if (!fileName.startsWith('.')) continue;
+      const target = resolve(dirname(from), fileName);
+      for (const category of categories) {
+        if (!target.startsWith(category + sep)) continue;
+        const inside = from.startsWith(category + sep);
+        const isIndex = target === resolve(category, 'index.ts');
+        if (inside === isIndex) violations.push(`${file} imports or reexports ${fileName}`);
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
+});

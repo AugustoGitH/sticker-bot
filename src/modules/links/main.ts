@@ -3,11 +3,11 @@
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { run } from '../../runtime/process.ts';
-import { LinkError } from './errors/LinkError.ts';
-import { explainFailure } from './utils/explainFailure.ts';
-import { resolveLink } from './services/resolveLink.ts';
+import { LinkError } from './errors/index.ts';
+import { explainFailure } from './utils/index.ts';
+import { resolveLink, withRetries } from './services/index.ts';
 import { parseStory, providerPool } from './stories/index.ts';
-import { withRetries } from './services/withRetries.ts';
+
 
 /** Download a linked video into the given directory and return its path. */
 export async function downloadLink(link: string, directory: string): Promise<string> {

@@ -21,6 +21,8 @@ src/
 
 Start at the capability's `index.ts` to see its public API. Application code imports that API through Node's native package imports, for example `import { convertAndSend } from '#modules/delivery'`. Within the capability, relative imports identify the implementation that owns each operation. Tests that inspect wire bytes or simulate a provider may import those internals directly.
 
+Each category with consumers elsewhere has an `index.ts`. For example, the handler imports `DuplicateTracker` from `./stores/index.ts`, which reexports it from `./duplicateTracker/index.ts`. The module index can expose a narrower API than its categories. Implementations use direct sibling imports inside their category. Ambient declarations such as the QR terminal types load through TypeScript.
+
 Use the following files for delivery changes.
 
 | Change | Owner under `src/modules/delivery/` |

@@ -1,7 +1,7 @@
 import { MAX_REDIRECTS, TIKTOK_HOSTS, USER_AGENT } from '../constants.ts';
-import { LinkError } from '../errors/LinkError.ts';
+import { LinkError } from '../errors/index.ts';
 import { parseStory } from '../stories/index.ts';
-import { parseUrl } from '../utils/findLink.ts';
+import { parseUrl } from '../utils/index.ts';
 
 /** Return a canonical post URL without tracking parameters, or undefined for short links and other paths. */
 function canonicalPostUrl(url: URL): string | undefined {

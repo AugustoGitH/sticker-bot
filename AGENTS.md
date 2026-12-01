@@ -8,6 +8,7 @@ Read [README.md](README.md) for setup, chat behavior, storage locations and comm
 - Use strict TypeScript, ES modules and explicit `.ts` extensions for local imports. Node runs the source directly. Keep dependency versions pinned in the manifest and lockfile.
 - Import `src/runtime/terminal.ts` first in executable entry points and use its output helpers. Dependency console output can expose session keys.
 - Import another capability through its public `#modules/<name>` entry. Inside a capability, use relative imports. Keep named contracts in the owning `types.ts` and declarative constants in `constants.ts`. A compound operation owns its implementation in `main.ts` and exposes its API through `index.ts`.
+- Import or reexport category operations through their category’s `index.ts`. Use direct relative imports between siblings inside that category to avoid cycles.
 - Reserve the root of a capability or compound operation for its entry points, types and constants. Place extracted pure helpers in `utils/`, dependency composition in `factories/`, I/O coordination in `services/` and library adapters in `libs/` under the closest owner.
 
 ## Where to make changes

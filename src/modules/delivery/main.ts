@@ -2,9 +2,9 @@
 
 import { convertPhoto, convertVideo, type ConversionResult } from '#modules/media';
 import { isAllowedDestination, waitForAck, type Acknowledgment, type Connection } from '#modules/whatsapp';
-import { SendError } from './errors/SendError.ts';
+import { SendError } from './errors/index.ts';
 import { prepareSticker } from './prepareSticker/index.ts';
-import { shouldRetryWithoutAudio } from './utils/shouldRetryWithoutAudio.ts';
+import { shouldRetryWithoutAudio } from './utils/index.ts';
 import type { SendRequest } from './types.ts';
 
 async function send({ socket, remember }: Connection, sticker: ConversionResult, { destination, expiration }: SendRequest): Promise<Acknowledgment> {

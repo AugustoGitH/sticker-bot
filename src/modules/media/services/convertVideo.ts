@@ -2,9 +2,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LIMITS, PACK_NAME, PARALLEL_ENCODERS, PROTOCOLS, QUALITY_LEVELS, TRANSPARENT_PADDING } from '../constants.ts';
-import { checkFileSize, extractAudio, ffmpeg, probeMedia } from '../libs/ffmpeg.ts';
-import { frameFilter } from '../utils/frameFilter.ts';
-import { selectClip } from '../utils/selectClip.ts';
+import { checkFileSize, extractAudio, ffmpeg, probeMedia } from '../libs/index.ts';
+import { frameFilter, selectClip } from '../utils/index.ts';
 import type { ConversionResult, Options } from '../types.ts';
 import { METADATA_RESERVE_BYTES, measureAnimation, writePackMetadata } from '../webp/index.ts';
 

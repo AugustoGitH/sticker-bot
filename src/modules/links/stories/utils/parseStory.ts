@@ -1,5 +1,5 @@
-import { LinkError } from '../../errors/LinkError.ts';
-import type { StoryQuery } from '../providers/types.ts';
+import { LinkError } from '../../errors/index.ts';
+import type { StoryQuery } from '../providers/index.ts';
 
 /** Parse the username and story ID from a story URL. */
 export function parseStory(url: URL): StoryQuery | undefined {

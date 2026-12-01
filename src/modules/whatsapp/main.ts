@@ -11,7 +11,7 @@ import { clearScreen, log, printLine } from '../../runtime/terminal.ts';
 import { lockSession } from '../../storage/session-lock.ts';
 import { openSession } from '../../storage/session.ts';
 import { FATAL_DISCONNECTS, MAX_SENT_MESSAGES } from './constants.ts';
-import { logger } from './libs/logger.ts';
+import { logger } from './libs/index.ts';
 import { handleQrRefresh, qrWithSecret } from './pairing/index.ts';
 import type { Connection, Options } from './types.ts';
 import qrcode from 'qrcode-terminal';
