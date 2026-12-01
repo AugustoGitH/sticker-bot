@@ -3,8 +3,8 @@ import { errorMessage, printLine } from '../runtime/terminal.ts';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { convertVideo, parseOptions } from '#modules/media';
-import { downloadLink, findLink } from '#modules/links';
+import { convertVideo, parseOptions } from '@sticker-bot/modules/media';
+import { downloadLink, findLink } from '@sticker-bot/modules/links';
 
 async function main(): Promise<void> {
   const [input, ...words] = process.argv.slice(2);

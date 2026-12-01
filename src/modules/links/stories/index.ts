@@ -1,2 +1,2 @@
-export { providerPool } from './main.ts';
+export { providerPool } from './factories/index.ts';
 export { parseStory } from './utils/index.ts';

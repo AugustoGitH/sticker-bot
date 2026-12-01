@@ -15,8 +15,8 @@ test('production code uses the public entry point of other capabilities', () => 
     const owner = absolute.startsWith(modules) ? absolute.slice(modules.length).split(sep)[0] : undefined;
     const { importedFiles } = ts.preProcessFile(readFileSync(absolute, 'utf8'));
     for (const { fileName: specifier } of importedFiles) {
-      if (specifier.startsWith('#modules/')) {
-        const target = specifier.slice('#modules/'.length);
+      if (specifier.startsWith('@sticker-bot/modules/')) {
+        const target = specifier.slice('@sticker-bot/modules/'.length);
         if (target === owner || target.includes('/')) violations.push(`${file} imports ${specifier}`);
       } else if (specifier.startsWith('.')) {
         const target = resolve(dirname(absolute), specifier);
@@ -98,6 +98,29 @@ test('production consumers enter categories through their index', () => {
         const isIndex = target === resolve(category, 'index.ts');
         if (inside === isIndex) violations.push(`${file} imports or reexports ${fileName}`);
       }
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test('each main.ts contains imports and one exported implementation', () => {
+  const violations: string[] = [];
+  for (const file of readdirSync(source, { recursive: true, encoding: 'utf8' })) {
+    if (!file.endsWith('/main.ts')) continue;
+    const content = readFileSync(resolve(source, file), 'utf8');
+    const statements = ts.createSourceFile(file, content, ts.ScriptTarget.Latest).statements
+      .filter(statement => !ts.isImportDeclaration(statement));
+    const [entry] = statements;
+    if (statements.length !== 1 || !entry) {
+      violations.push(file);
+      continue;
+    }
+    const initializer = ts.isVariableStatement(entry) && entry.declarationList.declarations.length === 1
+      ? entry.declarationList.declarations[0]?.initializer : undefined;
+    const implementation = ts.isClassDeclaration(entry) || ts.isFunctionDeclaration(entry)
+      || (initializer && (ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer)));
+    if (!implementation || !ts.canHaveModifiers(entry) || !ts.getModifiers(entry)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) {
+      violations.push(file);
     }
   }
   assert.deepEqual(violations, []);

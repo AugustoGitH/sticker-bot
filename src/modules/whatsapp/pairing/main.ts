@@ -11,16 +11,8 @@
 import { randomBytes } from 'node:crypto';
 import type { BinaryNode } from '@whiskeysockets/baileys';
 import { printLine } from '../../../runtime/terminal.ts';
-import { ACCEPTED_CHILDREN, SECRET_INDEX } from './constants.ts';
+import { ACCEPTED_CHILDREN } from './constants.ts';
 import type { Target } from './types.ts';
-
-/** Baileys captures the secret at connection time. Always render the current secret. */
-export function qrWithSecret(qr: string, secret: string): string {
-  const fields = qr.split(',');
-  if (fields.length !== 5) throw new Error('The QR code format has changed.');
-  fields[SECRET_INDEX] = secret;
-  return fields.join(',');
-}
 
 export function handleQrRefresh({ ws, sendNode, creds }: Target, onRefresh: () => void): void {
   ws.on('CB:notification,type:companion_reg_refresh', (warning: BinaryNode) => {

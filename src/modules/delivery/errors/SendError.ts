@@ -1,4 +1,4 @@
-import type { Acknowledgment } from '#modules/whatsapp';
+import type { Acknowledgment } from '@sticker-bot/modules/whatsapp';
 import { RESTRICTION_CODE } from '../constants.ts';
 
 export class SendError extends Error {

@@ -132,7 +132,3 @@ export class ProviderPool {
     return file;
   }
 }
-
-let defaultPool: ProviderPool | undefined;
-
-export const providerPool = (): ProviderPool => (defaultPool ??= new ProviderPool());

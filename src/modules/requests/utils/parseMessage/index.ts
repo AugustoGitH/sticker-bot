@@ -1,1 +1,2 @@
-export { parseMessage, readSelfChatText } from './main.ts';
+export { parseMessage } from './main.ts';
+export { readSelfChatText } from './utils/index.ts';

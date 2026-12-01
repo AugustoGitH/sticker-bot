@@ -1,8 +1,8 @@
 /** Start the sticker request handler with npm start. */
 import { errorMessage, log, printLine } from '../runtime/terminal.ts';
-import { RequestHandler } from '#modules/requests';
-import { providerPool } from '#modules/links';
-import { connect, type Connection } from '#modules/whatsapp';
+import { RequestHandler } from '@sticker-bot/modules/requests';
+import { providerPool } from '@sticker-bot/modules/links';
+import { connect, type Connection } from '@sticker-bot/modules/whatsapp';
 
 let activeConnection: Connection | undefined;
 const handler = new RequestHandler(() => activeConnection);

@@ -7,9 +7,9 @@
 import { errorMessage, printLine } from '../runtime/terminal.ts';
 import { rmSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { convertAndSend, describeSticker } from '#modules/delivery';
-import { parseOptions } from '#modules/media';
-import { connect } from '#modules/whatsapp';
+import { convertAndSend, describeSticker } from '@sticker-bot/modules/delivery';
+import { parseOptions } from '@sticker-bot/modules/media';
+import { connect } from '@sticker-bot/modules/whatsapp';
 import { SESSION_DIR } from '../storage/session.ts';
 
 async function main(): Promise<void> {

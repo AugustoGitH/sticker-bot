@@ -1,5 +1,5 @@
 /**
- * Encrypt WhatsApp session files on disk with AES-256-GCM outside the project tree.
+ * Encrypt WhatsApp session files on disk with AES-256-GCM.
  *
  * Hash filenames to keep contact identifiers out of directory listings.
  * Store the random encryption key separately with mode 0600.

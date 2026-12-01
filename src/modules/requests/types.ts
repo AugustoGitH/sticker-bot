@@ -1,7 +1,7 @@
 import type { WAMessage } from '@whiskeysockets/baileys';
-import type { SendRequest, convertAndSend } from '#modules/delivery';
-import type { downloadLink } from '#modules/links';
-import type { Connection } from '#modules/whatsapp';
+import type { SendRequest, convertAndSend } from '@sticker-bot/modules/delivery';
+import type { downloadLink } from '@sticker-bot/modules/links';
+import type { Connection } from '@sticker-bot/modules/whatsapp';
 
 export type Dependencies = {
   send: typeof convertAndSend;

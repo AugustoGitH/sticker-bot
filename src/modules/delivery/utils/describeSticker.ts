@@ -1,4 +1,4 @@
-import type { ConversionResult } from '#modules/media';
+import type { ConversionResult } from '@sticker-bot/modules/media';
 
 export function describeSticker(sticker: ConversionResult): string {
   const kb = (bytes: Buffer) => `${(bytes.length / 1000).toFixed(0)} KB`;

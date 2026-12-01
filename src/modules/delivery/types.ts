@@ -1,4 +1,4 @@
-import type { Options } from '#modules/media';
+import type { Options } from '@sticker-bot/modules/media';
 
 export type SendRequest = {
   file: string;

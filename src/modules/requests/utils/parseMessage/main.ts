@@ -8,44 +8,13 @@
  * Ignore commands from other people.
  */
 
-import { jidNormalizedUser, normalizeMessageContent, proto, type WAMessage } from '@whiskeysockets/baileys';
-import { findLink } from '#modules/links';
-import { parseOptions, type Options } from '#modules/media';
-import { isAllowedDestination, isSelfChat, type Owner } from '#modules/whatsapp';
-import { COMMAND, MAX_MESSAGE_AGE_MS, SECONDARY_UPLOADS } from './constants.ts';
-import type { Media, ParseResult } from './types.ts';
-
-const linkAsMedia = (): Media => ({ kind: 'animated', size: 0, caption: '', viewOnce: false, isLink: true });
-
-function findMedia(raw: proto.IMessage | undefined | null): Media | undefined {
-  const { imageMessage: photo, videoMessage: video, documentMessage: document } = normalizeMessageContent(raw) ?? {};
-  const media = photo ?? video ?? document;
-  if (!media) return undefined;
-  const mimeType = media.mimetype ?? '';
-  const kind = video || /^video\/|^image\/gif/.test(mimeType) ? 'animated' : photo || mimeType.startsWith('image/') ? 'photo' : undefined;
-  return kind && {
-    kind,
-    size: Number(String(media.fileLength ?? 0)),
-    hash: media.fileSha256?.length ? Buffer.from(media.fileSha256).toString('base64') : undefined,
-    caption: media.caption ?? '',
-    viewOnce: !!(raw?.viewOnceMessage ?? raw?.viewOnceMessageV2 ?? raw?.viewOnceMessageV2Extension ?? photo?.viewOnce ?? video?.viewOnce),
-    expiration: media.contextInfo?.expiration || undefined,
-  };
-}
-
-function isSecondaryUpload(message: proto.IMessage | null | undefined): boolean {
-  return [message, message?.associatedChildMessage?.message]
-    .some(m => SECONDARY_UPLOADS.has(m?.messageContextInfo?.messageAssociation?.associationType ?? -1));
-}
-
-/** Read an owner-authored self-chat message as a possible reply to a clip prompt. */
-export function readSelfChatText({ key, message, messageTimestamp }: WAMessage, owner: Owner | undefined, now = Date.now()): { text: string; quotedId?: string } | undefined {
-  if (!key.fromMe || !(isSelfChat(key.remoteJid, owner) || isSelfChat(key.remoteJidAlt, owner))) return undefined;
-  if (now - Number(String(messageTimestamp ?? 0)) * 1000 > MAX_MESSAGE_AGE_MS) return undefined;
-  const content = normalizeMessageContent(message);
-  const text = (content?.extendedTextMessage?.text ?? content?.conversation ?? '').trim();
-  return text ? { text, quotedId: content?.extendedTextMessage?.contextInfo?.stanzaId ?? undefined } : undefined;
-}
+import { jidNormalizedUser, normalizeMessageContent, type WAMessage } from '@whiskeysockets/baileys';
+import { findLink } from '@sticker-bot/modules/links';
+import { parseOptions, type Options } from '@sticker-bot/modules/media';
+import { isAllowedDestination, isSelfChat, type Owner } from '@sticker-bot/modules/whatsapp';
+import { COMMAND, MAX_MESSAGE_AGE_MS } from './constants.ts';
+import type { ParseResult } from './types.ts';
+import { findMedia, isSecondaryUpload, linkAsMedia } from './utils/index.ts';
 
 export function parseMessage(message: WAMessage, owner: Owner | undefined, now = Date.now()): ParseResult | undefined {
   const { key, messageTimestamp } = message;

@@ -1,11 +1,17 @@
 {
-  "name": "sticker-bot",
+  "name": "@sticker-bot/modules",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "description": "Personal WhatsApp bot that turns media and links into stickers with optional audio.",
-  "imports": { "#modules/*": "./src/modules/*/index.ts" },
+  "exports": {
+    "./delivery": "./src/modules/delivery/index.ts",
+    "./links": "./src/modules/links/index.ts",
+    "./media": "./src/modules/media/index.ts",
+    "./requests": "./src/modules/requests/index.ts",
+    "./whatsapp": "./src/modules/whatsapp/index.ts"
+  },
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/entrypoints/bot.ts",

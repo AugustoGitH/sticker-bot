@@ -37,7 +37,7 @@ Direct media can be up to 16 MB and linked videos up to 100 MB. The bot fills th
 
 ## Session and provider keys
 
-New installations store encrypted credentials in `~/.local/state/sticker-bot/session/` and the encryption key in `~/.config/sticker-bot/key`. Existing installations continue to use their original `figurinha-bot` directories, including the session, its lock, provider keys and cached quotas. No new pairing is required for the rename.
+New installations store the encrypted WhatsApp session in `session/` at the project root. Git ignores this path. The encryption key stays in `~/.config/sticker-bot/key`. Existing installations reuse the session under `~/.local/state/sticker-bot/session/` or `~/.local/state/figurinha-bot/sessao/` with its original key and lock. For an existing installation, a local `session` symlink can point to that directory.
 
 ## How many stickers can I make for free?
 

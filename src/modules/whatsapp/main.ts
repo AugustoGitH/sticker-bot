@@ -6,7 +6,7 @@
  * for each ignored message, unlike a regular client.
  */
 
-import { DEFAULT_CONNECTION_CONFIG, DisconnectReason, fetchLatestWaWebVersion, jidNormalizedUser, makeWASocket, type proto } from '@whiskeysockets/baileys';
+import { DisconnectReason, jidNormalizedUser, makeWASocket, type proto } from '@whiskeysockets/baileys';
 import { clearScreen, log, printLine } from '../../runtime/terminal.ts';
 import { lockSession } from '../../storage/session-lock.ts';
 import { openSession } from '../../storage/session.ts';
@@ -15,12 +15,7 @@ import { logger } from './libs/index.ts';
 import { handleQrRefresh, qrWithSecret } from './pairing/index.ts';
 import type { Connection, Options } from './types.ts';
 import qrcode from 'qrcode-terminal';
-
-/** Query the current client version because WhatsApp rejects outdated versions with 405. */
-async function currentVersion() {
-  const response = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(8000) }).catch(() => undefined);
-  return response?.isLatest ? response.version : DEFAULT_CONNECTION_CONFIG.version;
-}
+import { currentVersion } from './services/index.ts';
 
 /** Connect and show the pairing QR code if needed. */
 export function connect({ onMessage, onDisconnect }: Options = {}): Promise<Connection> {

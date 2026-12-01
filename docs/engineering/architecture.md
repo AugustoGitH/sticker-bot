@@ -19,7 +19,7 @@ src/
 
 ## Reading a capability
 
-Start at the capability's `index.ts` to see its public API. Application code imports that API through Node's native package imports, for example `import { convertAndSend } from '#modules/delivery'`. Within the capability, relative imports identify the implementation that owns each operation. Tests that inspect wire bytes or simulate a provider may import those internals directly.
+Start at the capability's `index.ts` to see its public API. Application code imports that API through the package's native Node.js self-reference, for example `import { convertAndSend } from '@sticker-bot/modules/delivery'`. Within the capability, relative imports identify the implementation that owns each operation. Tests that inspect wire bytes or simulate a provider may import those internals directly.
 
 Each category with consumers elsewhere has an `index.ts`. For example, the handler imports `DuplicateTracker` from `./stores/index.ts`, which reexports it from `./duplicateTracker/index.ts`. The module index can expose a narrower API than its categories. Implementations use direct sibling imports inside their category. Ambient declarations such as the QR terminal types load through TypeScript.
 
@@ -32,9 +32,39 @@ Use the following files for delivery changes.
 | Change the silent retry decision | `utils/shouldRetryWithoutAudio.ts` applies the policy using the WhatsApp restriction code in `constants.ts`. |
 | Change audio upload or message encoding | `prepareSticker/main.ts` coordinates the upload. Its `utils/` folder owns envelope encoding and sidecar generation. Its `libs/` folder owns the Baileys encoder hook. Its private types and wire constants live in the same directory. |
 
-Reserve source files at the root of a capability or compound operation for `index.ts`, `main.ts`, `types.ts` and `constants.ts`. Extracted helpers live under their owner. For example, `requests/factories/createRequestDependencies.ts` wires the production services and applies caller overrides. Pure formatting and predicates go under `utils/`, operations that coordinate I/O go under `services/`, and external library adapters go under `libs/`. Private functions used only inside an implementation can stay in that file. A compound operation with its own contracts or helpers gets a directory and an `index.ts` that exposes what its parent needs. The module index publishes the operations that other capabilities consume. Keep named types and declarative constants in the closest owner's `types.ts` and `constants.ts`. Add these files when there are declarations to put in them.
+Reserve source files at the root of a capability or compound operation for `index.ts`, `main.ts`, `types.ts` and `constants.ts`. Extracted helpers live under their owner. For example, `requests/factories/createRequestDependencies.ts` wires the production services and applies caller overrides. Pure formatting and predicates go under `utils/`, operations that coordinate I/O go under `services/`, and external library adapters go under `libs/`. Each `main.ts` contains its imports and one exported implementation at module scope. Move other module-level declarations to their owning category. Methods that operate on class state and callbacks that capture invocation state remain inside the implementation. A compound operation with its own contracts or helpers gets a directory and an `index.ts` that exposes what its parent needs. The module index publishes the operations that other capabilities consume. Keep named types and declarative constants in the closest owner's `types.ts` and `constants.ts`. Add these files when there are declarations to put in them.
 
 The request handler groups compound implementations by responsibility. Message parsing lives in `requests/utils/parseMessage/`. The handler keeps duplicate history and outstanding clip prompts in `requests/stores/`, and builds its runtime dependencies in `requests/factories/`.
+
+## Public modules and their consumers
+
+Arrows point from the caller to the module it uses. The diagram follows production entry points and runtime imports. For the sequence of events during a request, see the runtime flow below.
+
+```mermaid
+flowchart LR
+    bot["npm start"] --> requests
+    bot --> whatsapp
+    bot --> links
+    send["npm run send"] --> delivery
+    send --> media
+    send --> whatsapp
+    convert["npm run convert"] --> media
+    convert --> links
+    requests --> links
+    requests --> media
+    requests --> delivery
+    requests --> whatsapp
+    delivery --> media
+    delivery --> whatsapp
+```
+
+| Module | Public operations | What callers use them for |
+| --- | --- | --- |
+| `requests` | `RequestHandler` | The listener instantiates the handler and passes owner-authored messages to `receive`. |
+| `links` | `findLink`, `downloadLink`, `providerPool` | Requests and the offline converter recognize and download links. The listener reads the provider pool summary at startup. |
+| `media` | `parseOptions`, `convertPhoto`, `convertVideo`, `ClipRequiredError` | Requests and both CLIs parse options. Delivery converts photos or videos. The offline converter calls `convertVideo` directly. The request handler catches `ClipRequiredError` to prompt for a range. |
+| `delivery` | `convertAndSend`, `describeSticker`, `SendError`, `RESTRICTION_CODE` | Requests and the send CLI convert, send and describe a sticker. Requests uses the error and restriction code to pause external-chat sends. |
+| `whatsapp` | `connect`, `isSelfChat`, `isAllowedDestination`, `waitForAck`, `logger` | The listener and send CLI connect. Requests checks ownership and destinations and uses the logger for media downloads. Delivery checks the destination and awaits the server acknowledgment. |
 
 ## Runtime flow
 

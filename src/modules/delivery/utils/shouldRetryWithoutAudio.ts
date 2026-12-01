@@ -1,4 +1,4 @@
-import type { Acknowledgment } from '#modules/whatsapp';
+import type { Acknowledgment } from '@sticker-bot/modules/whatsapp';
 import { RESTRICTION_CODE } from '../constants.ts';
 
 /** Retry format rejections without audio. Account restrictions block retries. */

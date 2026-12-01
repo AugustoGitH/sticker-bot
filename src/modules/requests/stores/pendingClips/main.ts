@@ -1,6 +1,6 @@
 /** Track long videos awaiting clip selection. */
 
-import { parseOptions, type Options } from '#modules/media';
+import { parseOptions, type Options } from '@sticker-bot/modules/media';
 import type { StickerRequest } from '../../types.ts';
 import { MAX_PENDING, TTL_MS } from './constants.ts';
 

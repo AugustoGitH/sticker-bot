@@ -21,7 +21,7 @@ Sticker Bot runs on the owner's computer and uses the main WhatsApp account as a
 
 - Produce 512×512 WebP. Animated stickers have limits of 500 KB and 10 seconds. Photos have a limit of 100 KB. Include the pack name in EXIF and encode sound as mono 48 kHz Ogg/Opus.
 - Baileys decrypts incoming messages in memory. The application processes only owner-authored commands and the content they quote. Keep history sync, read receipts and online presence disabled.
-- Encrypt the session outside the project. Suppress dependency console output because libsignal can log private keys.
+- Encrypt the session, exclude it from Git and keep the encryption key outside the project. Suppress dependency console output because libsignal can log private keys.
 - Send only requested stickers to other chats. Send status and errors to the owner's self-chat. Limit other chats to 20 stickers per hour and pause those sends on restriction code 463. Exclude view-once media and preserve disappearing-message expiration.
 - Remove temporary media after handling a request. Restrict links to allowed domains, validate redirects and block internal network destinations.
 - Pin dependencies and use the official Baileys package.

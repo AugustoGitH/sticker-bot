@@ -15,13 +15,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { downloadContentFromMessage, generateMessageIDV2, prepareWAMessageMedia, type BinaryNode, type WAMessage, type proto } from '@whiskeysockets/baileys';
-import { RequestHandler } from '#modules/requests';
+import { RequestHandler } from '@sticker-bot/modules/requests';
 import { LIMITS } from '../src/modules/media/constants.ts';
 import { STICKER_AUDIO_BYTES } from '../src/modules/delivery/prepareSticker/constants.ts';
 import { readEnvelope } from '../src/modules/delivery/prepareSticker/utils/envelope.ts';
 import type { TaggedMessage } from '../src/modules/delivery/prepareSticker/types.ts';
-import { measureAnimation, readPackMetadata } from '../src/modules/media/webp/main.ts';
-import { connect, isSelfChat } from '#modules/whatsapp';
+import { measureAnimation } from '../src/modules/media/webp/index.ts';
+import { readPackMetadata } from '../src/modules/media/webp/utils/readPackMetadata.ts';
+import { connect, isSelfChat } from '@sticker-bot/modules/whatsapp';
 import { openSession } from '../src/storage/session.ts';
 
 const TIKTOK = 'https://www.tiktok.com/@patroxofficial/video/6742501081818877190';
