@@ -1,27 +1,38 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { initAuthCreds, proto, type WAMessage } from '@whiskeysockets/baileys';
-import { convertVideo, convertPhoto, selectClip, LIMITS, ClipRequiredError } from '../src/converter.ts';
-import { RequestHandler, MAX_EXTERNAL_SENDS_PER_HOUR } from '../src/request-handler.ts';
-import { STICKER_AUDIO_BYTES, installEncoder, readFields, readEnvelope, buildEnvelope, type TaggedMessage } from '../src/sticker-with-audio.ts';
-import { findLink, withRetries, explainFailure, resolveLink } from '../src/links.ts';
-import { parseOptions } from '../src/options.ts';
-import { storyIdFromThumbnail } from '../src/providers.ts';
-import { parseStory, ProviderPool } from '../src/stories.ts';
-import { qrWithSecret, handleQrRefresh } from '../src/pairing.ts';
-import { RESTRICTION_CODE, SendError, shouldRetryWithoutAudio, type SendRequest } from '../src/send-sticker.ts';
-import { parseMessage, readSelfChatText } from '../src/request.ts';
-import { PendingClips } from '../src/pending-clips.ts';
-import { DuplicateTracker } from '../src/duplicates.ts';
-import { lockSession } from '../src/session-lock.ts';
-import { readPackMetadata, measureAnimation } from '../src/webp.ts';
-import { openVault, openSession } from '../src/session.ts';
-import { isSelfChat, waitForAck } from '../src/whatsapp.ts';
+import { ClipRequiredError, convertPhoto, convertVideo, parseOptions } from '#modules/media';
+import { selectClip } from '../src/modules/media/utils/selectClip.ts';
+import { LIMITS } from '../src/modules/media/constants.ts';
+import { RequestHandler } from '#modules/requests';
+import { MAX_EXTERNAL_SENDS_PER_HOUR } from '../src/modules/requests/constants.ts';
+import { STICKER_AUDIO_BYTES } from '../src/modules/delivery/prepareSticker/constants.ts';
+import { installEncoder } from '../src/modules/delivery/prepareSticker/libs/installEncoder.ts';
+import { buildEnvelope, readEnvelope, readFields } from '../src/modules/delivery/prepareSticker/utils/envelope.ts';
+import type { TaggedMessage } from '../src/modules/delivery/prepareSticker/types.ts';
+import { findLink } from '#modules/links';
+import { withRetries } from '../src/modules/links/services/withRetries.ts';
+import { explainFailure } from '../src/modules/links/utils/explainFailure.ts';
+import { resolveLink } from '../src/modules/links/services/resolveLink.ts';
+import { storyIdFromThumbnail } from '../src/modules/links/stories/providers/apify.ts';
+import { parseStory } from '../src/modules/links/stories/utils/parseStory.ts';
+import { ProviderPool } from '../src/modules/links/stories/main.ts';
+import { handleQrRefresh, qrWithSecret } from '../src/modules/whatsapp/pairing/main.ts';
+import { RESTRICTION_CODE, SendError, type SendRequest } from '#modules/delivery';
+import { shouldRetryWithoutAudio } from '../src/modules/delivery/utils/shouldRetryWithoutAudio.ts';
+import { parseMessage, readSelfChatText } from '../src/modules/requests/utils/parseMessage/main.ts';
+import { PendingClips } from '../src/modules/requests/stores/pendingClips/main.ts';
+import { DuplicateTracker } from '../src/modules/requests/stores/duplicateTracker/main.ts';
+import { measureAnimation, readPackMetadata } from '../src/modules/media/webp/main.ts';
+import { isSelfChat, waitForAck } from '#modules/whatsapp';
+import { lockSession } from '../src/storage/session-lock.ts';
+import { storagePaths } from '../src/storage/storage-paths.ts';
+import { openSession, openVault } from '../src/storage/session.ts';
 
 const fields = readFields;
 
@@ -286,12 +297,29 @@ function makeProviderPool(root: string, responses: Partial<Record<Service, (url:
     if (!reply) throw new Error('offline');
     return reply(url);
   }) as unknown as typeof fetch;
-  const open = () => new ProviderPool({ keysDir, stateFile, fetchImpl, notify: t => { notices.push(t); } });
+  const open = (env: NodeJS.ProcessEnv = {}) => new ProviderPool({ env, keysDir, stateFile, fetchImpl, notify: t => { notices.push(t); } });
   return { open, calls, notices, stateFile };
 }
 const thumbnail = (id: string) => `https://a.cdninstagram.com/c.jpg?ig_cache_key=${encodeURIComponent(`${btoa(id)}.3-ccb7-5`)}`;
 const json = (body: unknown, status = 200, headers = {}) => () => new Response(JSON.stringify(body), { status, headers });
 const TARGET = { username: 'nasa', id: '70001' };
+
+test('story provider keys use the environment and fall back to private files', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'story-env-test-'));
+  try {
+    const pool = makeProviderPool(root, {
+      'api.instagapi.com': json({}, 429),
+      'api.apify.com': json({}, 402),
+      'api.hikerapi.com': json({ pk: TARGET.id, video_url: CDN_VIDEO }),
+    }, { instagapi: 'old-file-key', apify: KEYS.apify });
+    await pool.open({
+      INSTAGAPI_API_KEY: KEYS.instagapi,
+      APIFY_API_KEY: '',
+      HIKERAPI_API_KEY: KEYS.hikerapi,
+    }).download(TARGET, root);
+    assert.deepEqual(pool.calls, ['instagapi', 'apify', 'hikerapi', 'scontent-lga3-3.cdninstagram']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
 
 test('providers rotate as quotas run out until all are exhausted', async () => {
   const root = mkdtempSync(join(tmpdir(), 'provider-pool-test-'));
@@ -475,8 +503,8 @@ function makeBot(options: { send?: (sendRequest: SendRequest) => Promise<void>; 
     if (c.react) reactions.push(c.react.text); else texts.push({ to: jid, text: c.text! });
     return { key: { id: `BOT${n++}` } };
   } };
-  const connectionRef = { socket, ownerJid: SELF, owner: OWNER } as never;
-  const bot = new RequestHandler(() => connectionRef, {
+  const activeConnection = { socket, ownerJid: SELF, owner: OWNER } as never;
+  const bot = new RequestHandler(() => activeConnection, {
     requestDelayMs: 0, log: t => { lines.push(t); }, downloadMedia: async () => Buffer.from('video'), downloadLink: async () => '/tmp/x',
     send: async (_connection, sendRequest) => {
       await options.send?.(sendRequest);
@@ -606,10 +634,50 @@ test('group resend with senderKey preserves the envelope', () => {
 });
 
 test('dependency console output is suppressed', () => {
-  const code = "await import('./src/terminal.ts'); for (const m of ['log','info','warn','error','debug','trace','dir']) console[m]('Closing session: SECRET');";
+  const code = "await import('./src/runtime/terminal.ts'); for (const m of ['log','info','warn','error','debug','trace','dir']) console[m]('Closing session: SECRET');";
   const { stdout, stderr, status } = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
   assert.equal(status, 0);
   assert.doesNotMatch(stdout + stderr, /SECRET/);
+});
+
+test('new installations use English paths and existing sessions keep their key and lock', () => {
+  const home = mkdtempSync(join(tmpdir(), 'storage-test-'));
+  try {
+    const fresh = storagePaths(home);
+    assert.equal(fresh.sessionDir, join(home, '.local/state/sticker-bot/session'));
+    assert.equal(fresh.keyFile, join(home, '.config/sticker-bot/key'));
+    const oldConfig = join(home, '.config/figurinha-bot');
+    const oldState = join(home, '.local/state/figurinha-bot');
+    const original = openSession(join(oldState, 'sessao'), join(oldConfig, 'chave'));
+    original.save();
+
+    const existing = storagePaths(home);
+    assert.equal(existing.lockFile, join(oldState, 'em-uso'));
+    assert.equal(existing.keysDir, oldConfig);
+    assert.equal(existing.storyStateFile, join(oldState, 'stories.json'));
+    const restored = openSession(existing.sessionDir, existing.keyFile);
+    assert.deepEqual(restored.state.creds.noiseKey, original.state.creds.noiseKey);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+test('legacy story cache retains provider cooldowns and video expiry', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'story-cache-test-'));
+  try {
+    const pool = makeProviderPool(root, {});
+    const now = Date.now();
+    mkdirSync(dirname(pool.stateFile), { recursive: true });
+    writeFileSync(pool.stateFile, JSON.stringify({
+      descansos: { InstaGapi: now + 1000 },
+      videos: { [TARGET.id]: { url: CDN_VIDEO, ate: now + 1000 } },
+    }));
+    const restored = pool.open();
+    assert.match(restored.summary(now), /InstaGapi out of quota/);
+    await restored.download(TARGET, root, now);
+    assert.deepEqual(pool.calls, ['scontent-lga3-3.cdninstagram']);
+    assert.match(restored.summary(now + 1000), /InstaGapi active/);
+    await assert.rejects(restored.download(TARGET, root, now + 1000), /providers may be unavailable/);
+    assert.ok(pool.calls.includes('instagapi'));
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('session is encrypted, private, recoverable and tamper-evident', async () => {

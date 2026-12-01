@@ -79,7 +79,7 @@ Save `.env` and start or restart the bot with `npm start`. The startup line for 
 
 Existing installations can keep a private file named `instagapi`, `apify` or `hikerapi` in the active configuration directory. A nonempty environment key takes precedence over that provider's file.
 
-For product limits and outstanding device checks, see [requirements](REQUIREMENTS.md). For development conventions, see [AGENTS.md](AGENTS.md). Attribution for the audio sticker implementation is in [third-party licenses](THIRD-PARTY-LICENSES.md).
+For the runtime flow and module contracts, see the [architecture](docs/engineering/architecture.md). For product limits and outstanding device checks, see [requirements](REQUIREMENTS.md). For development conventions, see [AGENTS.md](AGENTS.md). Attribution for the audio sticker implementation is in [third-party licenses](THIRD-PARTY-LICENSES.md).
 
 ## License
 

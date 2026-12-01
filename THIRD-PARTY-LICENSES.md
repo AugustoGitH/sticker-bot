@@ -1,6 +1,6 @@
 # Third-party licenses
 
-The audio sticker envelope in `src/sticker-with-audio.ts`, the EXIF encoding in `src/webp.ts` and the audio parameters in `src/converter.ts` are adapted from commit `72631c5` of [whatsapp-figurinhas-com-som](https://github.com/coelhobugado/whatsapp-figurinhas-com-som). The original MIT license follows.
+The audio sticker envelope and sidecar in `src/modules/delivery/prepareSticker/`, the EXIF encoding in `src/modules/media/webp/main.ts` and the audio parameters in `src/modules/media/libs/ffmpeg.ts` are adapted from commit `72631c5` of [whatsapp-figurinhas-com-som](https://github.com/coelhobugado/whatsapp-figurinhas-com-som). The original MIT license follows.
 
 > MIT License
 >

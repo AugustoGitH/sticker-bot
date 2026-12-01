@@ -7,7 +7,7 @@
  * Construct incoming requests locally because a session does not receive its own messages.
  * Phone-originated delivery, rendering on devices and sending to others require separate checks.
  */
-import { printLine, errorMessage } from '../src/terminal.ts';
+import { errorMessage, printLine } from '../src/runtime/terminal.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,12 +15,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { downloadContentFromMessage, generateMessageIDV2, prepareWAMessageMedia, type BinaryNode, type WAMessage, type proto } from '@whiskeysockets/baileys';
-import { RequestHandler } from '../src/request-handler.ts';
-import { LIMITS } from '../src/converter.ts';
-import { STICKER_AUDIO_BYTES, readEnvelope, type TaggedMessage } from '../src/sticker-with-audio.ts';
-import { openSession } from '../src/session.ts';
-import { readPackMetadata, measureAnimation } from '../src/webp.ts';
-import { connect, isSelfChat } from '../src/whatsapp.ts';
+import { RequestHandler } from '#modules/requests';
+import { LIMITS } from '../src/modules/media/constants.ts';
+import { STICKER_AUDIO_BYTES } from '../src/modules/delivery/prepareSticker/constants.ts';
+import { readEnvelope } from '../src/modules/delivery/prepareSticker/utils/envelope.ts';
+import type { TaggedMessage } from '../src/modules/delivery/prepareSticker/types.ts';
+import { measureAnimation, readPackMetadata } from '../src/modules/media/webp/main.ts';
+import { connect, isSelfChat } from '#modules/whatsapp';
+import { openSession } from '../src/storage/session.ts';
 
 const TIKTOK = 'https://www.tiktok.com/@patroxofficial/video/6742501081818877190';
 const REEL = 'https://www.instagram.com/reel/CDUMkliABpa/';
@@ -39,8 +41,8 @@ async function main(): Promise<void> {
   const story = storyArg > 0 ? process.argv[storyArg + 1] : undefined;
 
   printLine('Connecting with the authenticated session...');
-  const connectionRef = await connect();
-  const { socket, ownerJid, owner } = connectionRef;
+  const activeConnection = await connect();
+  const { socket, ownerJid, owner } = activeConnection;
   await delay(4000);
 
   // Refuse sends to any destination outside the self-chat.
@@ -56,13 +58,13 @@ async function main(): Promise<void> {
     return sent;
   };
   socket.relayMessage = async (jid, content, options) => { requireSelfChat(jid); return relayMessage(jid, content, options); };
-  const remember = connectionRef.remember;
-  connectionRef.remember = (id, content) => { sentMessages.push({ id, content }); remember(id, content); };
+  const remember = activeConnection.remember;
+  activeConnection.remember = (id, content) => { sentMessages.push({ id, content }); remember(id, content); };
   // A retry receipt means a linked device could not open the message.
   socket.ws.on('CB:receipt', ({ attrs }: BinaryNode) => { (attrs.type === 'retry' ? retries : delivered).add(attrs.id!); });
 
   const lines: string[] = [];
-  const handler = new RequestHandler(() => connectionRef, { log: t => { lines.push(t); } });
+  const handler = new RequestHandler(() => activeConnection, { log: t => { lines.push(t); } });
   const receive = async (message: proto.IMessage): Promise<string> => {
     const before = lines.length;
     const id = generateMessageIDV2(owner.id);
@@ -76,7 +78,7 @@ async function main(): Promise<void> {
     m.videoMessage!.caption = caption;
     return m;
   };
-  const text = (text: string, stanzaId?: string): proto.IMessage => ({ extendedTextMessage: { text, contextInfo: stanzaId ? { stanzaId } : undefined } });
+  const textMessage = (text: string, stanzaId?: string): proto.IMessage => ({ extendedTextMessage: { text, contextInfo: stanzaId ? { stanzaId } : undefined } });
 
   /** Download the sent sticker from WhatsApp and verify the hosted content. */
   const verify = async (expected: { sound: boolean; animated?: boolean; maxSeconds?: number }) => {
@@ -130,26 +132,26 @@ async function main(): Promise<void> {
     assert.equal(sentMessages.length, before, 'no automatic trimming');
     const prompt = texts.at(-1)!;
     assert.match(prompt.text, /0:14 long\. Stickers support up to 10 s/);
-    assert.match(await receive(text('0:02-0:08', prompt.id)), /Sticker sent: 6\.0 s/);
+    assert.match(await receive(textMessage('0:02-0:08', prompt.id)), /Sticker sent: 6\.0 s/);
     await verify({ sound: true, maxSeconds: 6 });
   });
   await scenario('duplicates and notes are ignored', async () => {
     const before = sentMessages.length, media = await videoMedia(video('other.mp4', 2, 880));
     await receive(media);
     assert.match(await receive(media), /Ignored: duplicate request/);
-    assert.equal(await receive(await videoMedia(shortVideo, 'Anna birthday party')), '');
+    assert.equal(await receive(await videoMedia(shortVideo, 'birthday party for Anna')), '');
     assert.equal(sentMessages.length, before + 1);
   });
   await scenario('TikTok link with a clip range', async () => {
-    assert.match(await receive(text(`${TIKTOK} 0:05-0:12`)), /Sticker sent: 7\.0 s.*with sound/);
+    assert.match(await receive(textMessage(`${TIKTOK} 0:05-0:12`)), /Sticker sent: 7\.0 s.*with sound/);
     await verify({ sound: true, maxSeconds: 7 });
   });
   await scenario('reel link with a clip range', async () => {
-    assert.match(await receive(text(`${REEL} 0:02-0:09`)), /Sticker sent: 7\.0 s.*with sound/);
+    assert.match(await receive(textMessage(`${REEL} 0:02-0:09`)), /Sticker sent: 7\.0 s.*with sound/);
     await verify({ sound: true, maxSeconds: 7 });
   });
   if (story) await scenario('story link with a clip range', async () => {
-    assert.match(await receive(text(`${story} 0:01-0:06`)), /Sticker sent/);
+    assert.match(await receive(textMessage(`${story} 0:01-0:06`)), /Sticker sent/);
     await verify({ sound: true, maxSeconds: 5 });
   });
   await scenario('the guard rejects any other chat', async () => {
@@ -163,7 +165,7 @@ async function main(): Promise<void> {
     assert.equal(requests, 0);
   });
 
-  connectionRef.close();
+  activeConnection.close();
   printLine(failures ? `${failures} case(s) failed` : 'All cases passed. Check the stickers in your self-chat.');
   process.exitCode = failures ? 1 : 0;
 }
