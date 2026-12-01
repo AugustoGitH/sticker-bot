@@ -39,7 +39,45 @@ Direct media can be up to 16 MB and linked videos up to 100 MB. The bot fills th
 
 New installations store encrypted credentials in `~/.local/state/sticker-bot/session/` and the encryption key in `~/.config/sticker-bot/key`. Existing installations continue to use their original `figurinha-bot` directories, including the session, its lock, provider keys and cached quotas. No new pairing is required for the rename.
 
-Public Instagram video stories require at least one configured provider. Place each API key in a private, single-line file named `instagapi`, `apify` or `hikerapi` under the active configuration directory. The bot reads keys on demand and tries providers in that order. Each provider contacted can see the requested story. Regular TikTok and Instagram video posts use yt-dlp.
+## How many stickers can I make for free?
+
+**The bot has no monthly conversion quota for photos, GIFs or videos sent directly to WhatsApp, local files, or ordinary TikTok and Instagram video posts.** These use local conversion tools. File-size, clip-length and chat sending limits still apply. Only links to public Instagram video **stories** use the providers below.
+
+| Story provider | Free allowance | What that means for stickers |
+| --- | --- | --- |
+| InstaGapi Basic | 30 requests per month | About 30 new story stickers if each profile lookup finds one requested video. If every story needs a second lookup by ID, the same allowance covers 15. One lookup can also cache several videos from a profile. [Basic plan](https://www.instagapi.com/docs) |
+| Apify Free | US$5 in shared credit per month | About 13,157 new story stickers **if** each run resolves one usable video, incurs one US$0.00005 start charge and one US$0.00033 story charge, and the bot has the whole credit. Retries and other account usage reduce that estimate. [Free plan](https://apify.com/pricing) · [Downloader rates](https://apify.com/coder2077/instagram-downloader#pricing) |
+| HikerAPI | 100 request units once, after signup and Telegram verification | **Zero recurring monthly credit.** The trial covers up to 100 new story stickers if each costs one unit and succeeds. Private or missing stories can also consume credit. [Trial and billing](https://hikerapi.com/faq) |
+
+Rates checked December 1, 2026. A cached video can produce another sticker without a new provider lookup while its download URL is valid.
+
+## Get a key for Instagram video stories
+
+One key is enough. The bot tries configured providers in this order: InstaGapi, Apify, HikerAPI. Each provider contacted can see the requested story.
+
+From the project directory, run `cp -n .env.example .env` and open `.env` in a text editor. Follow the steps for your chosen provider and leave unused entries blank.
+
+### InstaGapi
+
+1. Select **Start Free** and register for the **Basic** plan. [InstaGapi](https://www.instagapi.com/)
+2. Sign in and generate an API key in your dashboard.
+3. Copy the key into `.env` after `INSTAGAPI_API_KEY=`.
+
+### Apify
+
+1. Create a Free account or sign in. [Apify Console](https://console.apify.com/)
+2. Open **Settings → API & Integrations → Personal API tokens**. Select **Create a new token**, name it `sticker-bot` and select **Create**. [Token instructions](https://docs.apify.com/integrations/api)
+3. Copy the token before closing the dialog. Paste it into `.env` after `APIFY_API_KEY=`.
+
+### HikerAPI
+
+1. Register for an account and complete the Telegram verification to activate the trial. [HikerAPI signup instructions](https://hikerapi.com/faq)
+2. Sign in and open **Tokens** in the dashboard to get your API key.
+3. Copy the token into `.env` after `HIKERAPI_API_KEY=`.
+
+Save `.env` and start or restart the bot with `npm start`. The startup line for Instagram stories shows `active` when a key is configured and outside its cooldown. Send a public video story link to your self-chat to test the key. Keep the values in your local `.env`, which Git ignores.
+
+Existing installations can keep a private file named `instagapi`, `apify` or `hikerapi` in the active configuration directory. A nonempty environment key takes precedence over that provider's file.
 
 For product limits and outstanding device checks, see [requirements](REQUIREMENTS.md). For development conventions, see [AGENTS.md](AGENTS.md). Attribution for the audio sticker implementation is in [third-party licenses](THIRD-PARTY-LICENSES.md).
 

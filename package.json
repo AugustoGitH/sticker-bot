@@ -7,11 +7,11 @@
   "description": "Personal WhatsApp bot that turns media and links into stickers with optional audio.",
   "engines": { "node": ">=24" },
   "scripts": {
-    "start": "node src/bot.ts",
-    "send": "node src/send-cli.ts",
-    "logout": "node src/send-cli.ts --logout",
-    "convert": "node src/convert-cli.ts",
-    "e2e": "node test/e2e.ts",
+    "start": "node --env-file-if-exists=.env src/bot.ts",
+    "send": "node --env-file-if-exists=.env src/send-cli.ts",
+    "logout": "node --env-file-if-exists=.env src/send-cli.ts --logout",
+    "convert": "node --env-file-if-exists=.env src/convert-cli.ts",
+    "e2e": "node --env-file-if-exists=.env test/e2e.ts",
     "typecheck": "tsc",
     "test": "node --test test/*.test.ts",
     "check": "npm run typecheck && npm test"

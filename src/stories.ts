@@ -86,6 +86,8 @@ export class ProviderPool {
 
   /** Read keys on demand so adding a provider does not require a restart. */
   #key({ file }: Provider): string {
+    const key = process.env[`${file.toUpperCase()}_API_KEY`]?.trim();
+    if (key) return key;
     try { return readFileSync(join(this.keysDir, file), 'utf8').trim(); } catch { return ''; }
   }
 
