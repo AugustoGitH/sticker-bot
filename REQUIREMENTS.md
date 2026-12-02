@@ -17,9 +17,11 @@ Sticker Bot runs on the owner's computer and uses the main WhatsApp account as a
 | R09 | Support carousels and links from X. | Phase 2 |
 | R10 | Download active video stories from public Instagram profiles. Rotate through InstaGapi, Apify and HikerAPI, with one account per provider. Exhausting a single provider's quota should leave the others available. | MVP |
 
+The [security gates](SECURITY.md) map these constraints to enforcement, verification and known limits.
+
 ## Operating constraints
 
-- Produce 512×512 WebP. Animated stickers have limits of 500 KB and 10 seconds. Photos have a limit of 100 KB. Include the pack name in EXIF and encode sound as mono 48 kHz Ogg/Opus.
+- Produce 512×512 WebP. Animated stickers have a combined 500 KB budget for the final WebP and optional audio, and a duration limit of 10 seconds. Photos have a limit of 100 KB. Include the pack name in EXIF and encode sound as mono 48 kHz Ogg/Opus.
 - Baileys decrypts incoming messages in memory. The application processes only owner-authored commands and the content they quote. Keep history sync, read receipts and online presence disabled.
 - Encrypt the session, exclude it from Git and keep the encryption key outside the project. Suppress dependency console output because libsignal can log private keys.
 - Send only requested stickers to other chats. Send status and errors to the owner's self-chat. Limit other chats to 20 stickers per hour and pause those sends on restriction code 463. Exclude view-once media and preserve disappearing-message expiration.

@@ -11,6 +11,40 @@ Turn photos, GIFs, videos and TikTok or Instagram links into WhatsApp stickers. 
   <a href="https://raw.githubusercontent.com/AugustoGitH/sticker-bot/main/docs/media/sticker-bot-demo.mp4"><img src="docs/media/demo-preview.gif" width="820" alt="Play the full Sticker Bot demo (1 min 49 s)" /></a>
 </p>
 
+## Architecture
+
+<p align="center"><img src="docs/media/architecture.svg" width="820" alt="The WhatsApp listener passes owner messages to requests. Requests optionally uses links and calls delivery. Delivery converts through media and relays through WhatsApp." /></p>
+
+Sticker Bot is a **local modular monolith**. Its listener, send CLI and offline converter share one TypeScript package. The arrows show calls in the listener path. The dashed arrow applies when the input is a link.
+
+`requests` owns the lifetime of a sticker request. For example, when `media` asks for a shorter clip, `requests` prompts the owner privately, matches their reply and resumes delivery to the original chat. Its queue, duplicate history and pending selections live in memory and clear on restart.
+
+The offline converter calls `media` directly and uses `links` for URL inputs. The send CLI calls `delivery` for the owner's self-chat. [Module contracts and runtime flow](docs/engineering/architecture.md) · [Architecture decision](docs/decisions/0001-local-modular-application.md)
+
+## Security gates
+
+<p align="center"><img src="docs/media/security-gates.svg" width="820" alt="Security gates grouped by intake, delivery and local runtime. Each decision is listed below." /></p>
+
+| Gate | Decision |
+| --- | --- |
+| G01 · Incoming messages | Only messages marked `fromMe` reach the handler. The linked device still decrypts incoming traffic in memory. |
+| G02 · Command authority | Verify the paired account and destination. Help and clip replies require the owner's self-chat. |
+| G03 · Intent | Accept supported inputs in self-chat. In contacts and groups, require the owner's explicit `!sticker` command. |
+| G04 · Freshness and replay | The sticker parser ignores inputs older than ten minutes. The handler suppresses repeated IDs, in-flight duplicates and equivalent requests for 60 seconds after success. |
+| G05 · Protected media | Reject recognized view-once media, including quoted media. Carry the available disappearing-message expiration into the sticker. |
+| G06 · Destination | Deliver only to supported contacts and groups. Validate the destination again before upload. |
+| G07 · Private feedback | Route help, prompts, errors and warnings to the owner. Only the requested sticker goes to the external chat. |
+| G08 · Sending limits | Allow five requests including active work. Count up to 20 successful external sends per rolling hour. Rejection 463 pauses external sends until restart. |
+| G09 · Pairing and revocation | Pair by QR and lock the session to one live process. Logout and unlinking on the phone revoke access. |
+| G10 · Credentials | Encrypt session records with AES-256-GCM. Keep the key outside the checkout and restrict local file permissions. |
+| G11 · Retention | Keep transient request and resend data in memory, clean up temporary media when processing settles and suppress dependency console output. |
+| G12 · Links | Check supported hosts and redirect targets. Restrict story media URLs to allowed HTTPS CDN hosts when first received. |
+| G13 · Provider disclosure | A configured provider can see the requested public Instagram story or profile. Its lookup cache lives outside the encrypted session. |
+| G14 · Resource limits | Check declared direct input size at 16 MiB. Cap converted photos at 100 KB and animation plus audio at 500 KB. |
+| G15 · Dependencies | Pin direct dependencies and install with the committed lockfile. The audio sticker envelope depends on an unofficial protocol integration. |
+
+`npm run check` runs TypeScript and the offline suite, including architecture checks. Live self-chat delivery uses `npm run e2e`. Read indicators, playback and forwarding need device checks. The three-minute request timeout can expire while underlying work continues, and the direct download limit relies on the declared size. [Gate enforcement and known limits](SECURITY.md)
+
 ## Getting started
 
 Use Node.js 24 or newer and npm. Install FFmpeg with ffprobe for media conversion, and yt-dlp for TikTok and Instagram posts. The session lock uses Linux's `/proc` filesystem.
@@ -29,9 +63,12 @@ On your phone, open **Settings → Linked devices → Link a device** and scan t
 | Send media or a supported link in your self-chat | Create a sticker. Ordinary captions are treated as notes. |
 | Add `mute` or `full` to the caption or link | Remove audio or keep the whole frame. Both options can be combined. |
 | Reply to media or a link with `!sticker full` in another chat | Send the requested sticker to that chat. Only commands you send are accepted. |
+| Send `!sticker help` in your self-chat | See available options and a ready-to-use example. |
 | Reply to a clip prompt with `0:12-0:18` or `0:12` | Select that range or up to ten seconds from the start time. Prompts arrive in your self-chat. |
 
-Direct media can be up to 16 MB and linked videos up to 100 MB. The bot fills the square frame and keeps sound by default. If WhatsApp rejects the audio format, the bot retries without sound and tells you in your self-chat. View-once media is excluded.
+Direct media can be up to 16 MB and linked videos up to 100 MB. Animated stickers have a 500 KB budget for the final WebP and audio combined. The bot tries progressively smaller encodings and asks you to choose a shorter clip if none fits, even for videos under ten seconds. The bot fills the square frame and keeps sound by default. If WhatsApp rejects the audio format, the bot retries without sound and tells you in your self-chat. View-once media is excluded.
+
+In self-chat, 🕒 means your request is queued, ⏳ means processing, and ✅ means the sticker was sent. A ✂️ prompt asks you to choose a clip.
 
 ## Local commands
 

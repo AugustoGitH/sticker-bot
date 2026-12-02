@@ -17,6 +17,8 @@ Use the [architecture](docs/engineering/architecture.md) to find the owning modu
 
 Keep owner checks at message intake and destination checks at send time. Route prompts and errors to the self-chat. Preserve the explicit clip selection for long videos, disappearing-message expiration, external-chat send limits and cleanup of temporary media. Keep the license attribution with changes to the adapted sticker envelope, EXIF encoding or audio parameters.
 
+Review the [security gates](SECURITY.md) when changing authorization, privacy, storage, downloads or delivery. Keep the documented enforcement and verification aligned with the implementation.
+
 ## Verification
 
 Run `npm run check` from the project root. The offline suite in `test/sticker.test.ts` uses mocked WhatsApp and provider connections, temporary storage and local FFmpeg fixtures. Use the authenticated `test/e2e.ts` suite when real self-chat delivery is part of the task. It requires an existing pairing and exclusive access to the session. Phone rendering and forwarding need separate device checks.

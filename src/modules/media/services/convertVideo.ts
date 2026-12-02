@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LIMITS, PACK_NAME, PARALLEL_ENCODERS, PROTOCOLS, QUALITY_LEVELS, TRANSPARENT_PADDING } from '../constants.ts';
 import { checkFileSize, extractAudio, ffmpeg, probeMedia } from '../libs/index.ts';
-import { frameFilter, selectClip } from '../utils/index.ts';
+import { ClipRequiredError, frameFilter, selectClip } from '../utils/index.ts';
 import type { ConversionResult, Options } from '../types.ts';
-import { METADATA_RESERVE_BYTES, measureAnimation, writePackMetadata } from '../webp/index.ts';
+import { measureAnimation, writePackMetadata } from '../webp/index.ts';
 
 
 export async function convertVideo(input: string, options: Options): Promise<ConversionResult> {
@@ -41,16 +41,19 @@ export async function convertVideo(input: string, options: Options): Promise<Con
         '-quality', String(quality), '-compression_level', '4', '-loop', '0', '-f', 'webp', output]);
       return readFile(output);
     };
+    const visualBudget = LIMITS.bytes - (audio?.length ?? 0);
     // Each encoder uses one core. Try several levels concurrently and keep the best one that fits.
     for (let i = 0; i < QUALITY_LEVELS.length; i += PARALLEL_ENCODERS) {
       for (const webp of await Promise.all(QUALITY_LEVELS.slice(i, i + PARALLEL_ENCODERS).map(encode))) {
         const { frames, ms } = measureAnimation(webp);
-        if (webp.length > LIMITS.bytes - METADATA_RESERVE_BYTES || ms > LIMITS.ms) continue;
+        if (webp.length > visualBudget || ms > LIMITS.ms) continue;
+        const packed = writePackMetadata(webp, PACK_NAME);
+        if (packed.length > visualBudget) continue;
         if (frames < 2) throw new Error('This video is too short or still to animate.');
-        return { webp: writePackMetadata(webp, PACK_NAME), audio, seconds, warning, animated: true };
+        return { webp: packed, audio, seconds, warning, animated: true };
       }
     }
-    throw new Error(`Could not fit the sticker within ${LIMITS.bytes / 1000} KB. Try a shorter clip.`);
+    throw new ClipRequiredError(`This clip exceeds the ${LIMITS.bytes / 1000} KB sticker budget after compression. Choose a shorter section.`);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

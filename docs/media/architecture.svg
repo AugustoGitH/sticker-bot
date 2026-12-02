@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="371" viewBox="0 0 820 371" role="img" aria-labelledby="title desc">
+  <title id="title">How a sticker is made</title>
+  <desc id="desc">The listener passes owner messages to requests, which can fetch a link and calls delivery. Delivery uses media for conversion and WhatsApp for relay and acknowledgment.</desc>
+  <style>
+    text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #e6edf3 }
+    .tab, .subtitle { fill: #d97757 }
+    .tab { font-size: 11px }
+    .heading { font-size: 35px; font-weight: 600 }
+    .subtitle, .label { font-size: 15px }
+    .node { fill: #161b22; stroke: #30363d }
+    .name { font-size: 21px; font-weight: 600 }
+    .label { fill: #b1bac4 }
+    .edge { fill: none; stroke: #d97757; stroke-width: 2; marker-end: url(#arrow) }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1L7 4L1 7" fill="none" stroke="#d97757" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x=".5" y=".5" width="819" height="370" rx="8" fill="#0d1117" stroke="#30363d"/>
+  <path d="M1 8a7 7 0 0 1 7-7h804a7 7 0 0 1 7 7v18H1Z" fill="#161b22"/>
+  <circle cx="16" cy="13" r="4.5" fill="#ff5f57"/><circle cx="32" cy="13" r="4.5" fill="#febc2e"/><circle cx="48" cy="13" r="4.5" fill="#28c840"/>
+  <text class="tab" x="67" y="17">src/modules</text>
+  <text class="heading" x="24" y="81">How a sticker is made</text>
+  <text class="subtitle" x="24" y="114">Listener path · One local TypeScript application</text>
+  <path class="edge" d="M230 177h69"/>
+  <path class="edge" d="M516 177h65" stroke-dasharray="5 4"/>
+  <path class="edge" d="M410 214v55"/>
+  <path class="edge" d="M516 310h65"/>
+  <path class="edge" d="M304 310h-70"/>
+  <g transform="translate(24 140)">
+    <rect class="node" width="206" height="74" rx="6"/>
+    <text class="name" x="14" y="31">whatsapp</text>
+    <text class="label" x="14" y="56">Owner message</text>
+  </g>
+  <g transform="translate(304 140)">
+    <rect class="node" width="212" height="74" rx="6"/>
+    <text class="name" x="14" y="31">requests</text>
+    <text class="label" x="14" y="56">Parse and queue</text>
+  </g>
+  <g transform="translate(586 140)">
+    <rect class="node" width="210" height="74" rx="6"/>
+    <text class="name" x="14" y="31">links</text>
+    <text class="label" x="14" y="56">On URL input</text>
+  </g>
+  <g transform="translate(24 273)">
+    <rect class="node" width="206" height="74" rx="6"/>
+    <text class="name" x="14" y="31">whatsapp</text>
+    <text class="label" x="14" y="56">Relay and await ACK</text>
+  </g>
+  <g transform="translate(304 273)">
+    <rect class="node" width="212" height="74" rx="6"/>
+    <text class="name" x="14" y="31">delivery</text>
+    <text class="label" x="14" y="56">Convert and send</text>
+  </g>
+  <g transform="translate(586 273)">
+    <rect class="node" width="210" height="74" rx="6"/>
+    <text class="name" x="14" y="31">media</text>
+    <text class="label" x="14" y="56">Encode WebP / Ogg</text>
+  </g>
+</svg>

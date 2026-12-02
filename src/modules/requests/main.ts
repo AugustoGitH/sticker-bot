@@ -9,7 +9,7 @@ import { RESTRICTION_CODE, SendError, describeSticker } from '@sticker-bot/modul
 import { ClipRequiredError } from '@sticker-bot/modules/media';
 import type { Connection } from '@sticker-bot/modules/whatsapp';
 import { errorMessage } from '../../runtime/terminal.ts';
-import { HOUR_MS, MAX_EXTERNAL_SENDS_PER_HOUR, MAX_INPUT_BYTES, MAX_QUEUE_SIZE, REQUEST_TIMEOUT_MS } from './constants.ts';
+import { HOUR_MS, MAX_EXTERNAL_SENDS_PER_HOUR, MAX_INPUT_BYTES, MAX_QUEUE_SIZE, REQUEST_TIMEOUT_MS, STICKER_HELP } from './constants.ts';
 import { createRequestDependencies } from './factories/index.ts';
 import { DuplicateTracker, PendingClips } from './stores/index.ts';
 import { parseMessage, readSelfChatText } from './utils/index.ts';
@@ -41,17 +41,25 @@ export class RequestHandler {
     // Allow the initial socket connection to finish before handling early messages.
     if (!activeConnection) return void setTimeout(() => { if (this.#getConnection()) this.receive(message); }, 3000);
     const text = readSelfChatText(message, activeConnection.owner);
+    if (text && /^!sticker\s+help$/i.test(text.text) && message.key.id) {
+      if (!this.#duplicates.isDuplicateMessage(message.key.id)) void this.#notify(STICKER_HELP, true, message);
+      return;
+    }
     const parsed = (text && this.#pending.reply(text)) ?? parseMessage(message, activeConnection.owner);
     const { id } = message.key;
     if (!parsed || !id) return;
     if (this.#duplicates.isDuplicateMessage(id)) return this.#deps.log('Ignored: WhatsApp delivered the same message again');
-    if ('error' in parsed) return void this.#notify(parsed.error, parsed.selfChat, message);
+    if ('error' in parsed) return void this.#notify(`💬 *Check your reply*\n${parsed.error}`, parsed.selfChat, message);
     const { request } = parsed;
-    if (this.#queued >= MAX_QUEUE_SIZE) return void this.#notify(`There are already ${MAX_QUEUE_SIZE} requests in the queue. Try again shortly.`, request.selfChat, message);
+    if (this.#queued >= MAX_QUEUE_SIZE) return void this.#notify(`⏳ *Queue full*\nAll ${MAX_QUEUE_SIZE} slots are busy. Send your request again after a sticker arrives.`, request.selfChat, message);
     if (this.#duplicates.isDuplicateRequest(request)) return this.#deps.log('Ignored: duplicate request (same media and options)');
     this.#pending.forget(request);
+    const queuedReaction = this.#queued > 0 ? this.#react(request, '🕒') : undefined;
     this.#queued++;
-    this.#queue = this.#queue.then(() => this.#processRequest(request))
+    this.#queue = this.#queue.then(async () => {
+      await queuedReaction;
+      await this.#processRequest(request);
+    })
       .catch(error => this.#deps.log(`Failed: ${errorMessage(error)}`))
       .finally(() => { this.#queued--; });
   }
@@ -65,7 +73,7 @@ export class RequestHandler {
   /** Return the sent message ID to match replies to prompts. */
   async #notify(text: string, selfChat: boolean, quoted?: WAMessage): Promise<string | undefined> {
     const { socket, ownerJid } = this.#getConnection()!;
-    const content = { text: selfChat ? text : `Request from another chat: ${text}` };
+    const content = { text: selfChat ? text : `${text}\n\n_Request from another chat_` };
     const sent = await socket.sendMessage(ownerJid, content, selfChat && quoted ? { quoted } : {}).catch(() => undefined);
     return sent?.key.id ?? undefined;
   }
@@ -83,7 +91,7 @@ export class RequestHandler {
     try {
       const file = await this.#download(request, directory);
       const sticker = await this.#deps.send(this.#getConnection()!, { ...request, file });
-      if (sticker.warning) await this.#notify(`Sent without sound: ${sticker.warning}.`, request.selfChat, request.message);
+      if (sticker.warning) await this.#notify(`🔇 *Sticker sent without sound*\n${sticker.warning}`, request.selfChat, request.message);
       return describeSticker(sticker);
     } finally {
       await rm(directory, { recursive: true, force: true });
@@ -92,7 +100,7 @@ export class RequestHandler {
 
   async #askForClip(request: StickerRequest, reason: string): Promise<void> {
     await this.#react(request, '✂️');
-    const id = await this.#notify(`${reason}\n\nReply with a clip range:\n• 0:12-0:20 (only this section)\n• 0:12 (up to 10 seconds from here)`, request.selfChat, request.message);
+    const id = await this.#notify(`✂️ *Choose your clip*\n${reason}\n\nReply to this message with a time from your video.\n• 0:02-0:06 for those four seconds\n• 0:00 for the first ten seconds or less`, request.selfChat, request.message);
     if (id) this.#pending.store(id, request);
     this.#deps.log(`Waiting for a clip range${request.selfChat ? '' : ' for a request from another chat'}: ${reason}`);
   }
@@ -122,9 +130,9 @@ export class RequestHandler {
       this.#duplicates.finish(request, false);
       if (error instanceof ClipRequiredError) return this.#askForClip(request, error.message);
       if (error instanceof SendError && error.code === RESTRICTION_CODE && !request.selfChat) this.#externalSendsPaused = true;
-      const text = errorMessage(error) + (this.#externalSendsPaused && !request.selfChat ? ' Other chats will stay paused until you restart the bot.' : '');
+      const text = errorMessage(error) + (error instanceof SendError && error.code === RESTRICTION_CODE && !request.selfChat ? ' Other chats will stay paused until you restart the bot.' : '');
       await this.#react(request, '❌');
-      await this.#notify(text, request.selfChat, request.message);
+      await this.#notify(`⚠️ *Sticker couldn’t be sent*\n${text}`, request.selfChat, request.message);
       this.#deps.log(`Failed${where}: ${errorMessage(error)}`);
     }
     await delay(this.#deps.requestDelayMs);

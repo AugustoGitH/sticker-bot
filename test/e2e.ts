@@ -100,6 +100,7 @@ async function main(): Promise<void> {
     if (!envelope?.audio) return;
     assert.ok(envelope.audio.streamingSidecar?.length);
     const ogg = await download(envelope.audio as never, 'audio');
+    assert.ok(webp.length + ogg.length <= LIMITS.bytes, 'combined sticker and audio size');
     writeFileSync(join(directory, 'audio.ogg'), ogg);
     const duration = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(directory, 'audio.ogg')]));
     assert.ok(duration <= 10 && Math.abs(duration * 1000 - ms) < 200, `audio ${duration} s, image ${ms} ms`);

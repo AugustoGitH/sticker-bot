@@ -534,7 +534,19 @@ test('bot serves self-chat requests, reacts and ignores duplicates', async () =>
   assert.equal(b.sends.length, 1, 'none of these are requests');
   const mutedResult = makeBot({ warning: 'the video has no audio' });
   await mutedResult.receive(media('a'));
-  assert.deepEqual(mutedResult.texts, [{ to: SELF, text: 'Sent without sound: the video has no audio.' }]);
+  assert.deepEqual(mutedResult.texts, [{ to: SELF, text: '🔇 *Sticker sent without sound*\nthe video has no audio' }]);
+});
+
+test('help answers once in self-chat without queuing a conversion', async () => {
+  const b = makeBot();
+  const help = { conversation: '!sticker help' };
+  await b.receive(help, SELF, { fromMe: false });
+  await b.receive(help, SELF, { id: 'HELP' });
+  await b.receive(help, SELF, { id: 'HELP' });
+  assert.equal(b.texts.length, 1);
+  assert.equal(b.texts[0]!.to, SELF);
+  assert.match(b.texts[0]!.text, /!sticker mute 0:02-0:06/);
+  assert.equal(b.sends.length, 0);
 });
 
 test('other chats receive only the sticker and notices go to self-chat', async () => {
@@ -544,14 +556,14 @@ test('other chats receive only the sticker and notices go to self-chat', async (
   await b.receive(reply('!sticker mute', media('a')), GROUP);
   await b.receive({ conversation: '!sticker' }, GROUP);
   assert.ok(b.outgoing.length === 2 && b.outgoing.every(jid => jid === SELF));
-  assert.equal(b.texts[0]!.text, 'Request from another chat: conversion failed');
+  assert.equal(b.texts[0]!.text, '⚠️ *Sticker couldn’t be sent*\nconversion failed\n\n_Request from another chat_');
   assert.equal(b.sends.length, 1);
 });
 
 test('bot asks for the clip range and sends to the original destination', async () => {
   const b = makeBot({ send: async ({ options }) => { if (!options.clip) throw new ClipRequiredError('This video is 0:34 long. Stickers support up to 10 s.'); } });
   await b.receive(reply('!sticker mute', media('a')), FRIEND);
-  assert.match(b.texts[0]!.text, /^Request from another chat: This video is 0:34/);
+  assert.match(b.texts[0]!.text, /Choose your clip\*\nThis video is 0:34/);
   assert.deepEqual([b.texts[0]!.to, b.sends.length], [SELF, 0]);
   await b.receive(reply('0:12-0:20', undefined, { stanzaId: 'BOT0', quotedMessage: { conversation: 'prompt' } }));
   assert.deepEqual([b.sends[0]!.destination, b.sends[0]!.options], [FRIEND, { muted: true, fullFrame: false, clip: { start: 12, end: 20 } }]);
@@ -589,7 +601,8 @@ test('a full queue sends a notice and failures do not block later requests', asy
   release();
   await Promise.all(allRequests);
   assert.equal(b.sends.length, 4);
-  assert.equal(b.texts.filter(t => /There are already 5 requests in the queue/.test(t.text)).length, 2);
+  assert.equal(b.reactions.filter(emoji => emoji === '🕒').length, 4);
+  assert.equal(b.texts.filter(t => /All 5 slots are busy/.test(t.text)).length, 2);
   assert.ok(b.reactions.includes('❌') && b.lines.includes('Failed: broken'));
   await b.receive(media('later'));
   assert.equal(b.sends.length, 5);
@@ -725,7 +738,7 @@ test('conversion handles sound, muting, missing audio, full frame and clips', { 
     /** Check the size and duration limits for the sticker and its audio. */
     const checkLimits = ({ webp, audio }: { webp: Buffer; audio?: Buffer }) => {
       const { frames, ms } = measureAnimation(webp);
-      assert.ok(frames > 2 && ms <= LIMITS.ms && webp.length <= LIMITS.bytes, `${frames} frames, ${ms} ms, ${webp.length} bytes`);
+      assert.ok(frames > 2 && ms <= LIMITS.ms && webp.length + (audio?.length ?? 0) <= LIMITS.bytes, `${frames} frames, ${ms} ms, ${webp.length} visual bytes, ${audio?.length ?? 0} audio bytes`);
       assert.equal(webp.readUInt32LE(4) + 8, webp.length);
       assert.equal(readPackMetadata(webp)?.['sticker-pack-name'], 'Sticker Bot');
       if (!audio) return;
@@ -754,6 +767,15 @@ test('conversion handles sound, muting, missing audio, full frame and clips', { 
     assert.match((await convertVideo(silent, parseOptions(['0-2']))).warning!, /silent/);
     assert.equal((await convertVideo(video, parseOptions(['2-5']))).seconds, 3);
     await assert.rejects(convertVideo(video, parseOptions(['0:50'])), /after the end/);
+
+    // At the old visual-only budget this eight-second fixture exceeded 500 KB with audio.
+    const story = join(root, 'story.mp4');
+    generateVideo(['-f', 'lavfi', '-i', 'testsrc2=size=512x512:rate=15', '-f', 'lavfi', '-i', 'sine=frequency=440',
+      '-t', '8', '-c:v', 'libx264', '-threads', '2', '-c:a', 'aac', story]);
+    const shortSticker = await convertVideo(story, parseOptions([]));
+    assert.ok(shortSticker.audio);
+    assert.equal(shortSticker.seconds, 8);
+    checkLimits(shortSticker);
 
     const photo = join(root, 'photo.png'), gif = join(root, 'animated.gif');
     generateVideo(['-f', 'lavfi', '-i', 'testsrc2=size=900x400', '-frames:v', '1', photo]);
