@@ -81,6 +81,12 @@ In self-chat, 🕒 means your request is queued, ⏳ means processing, and ✅ m
 | `npm run check` | Type-check and run the offline tests. Install FFmpeg to include conversion coverage. |
 | `npm run e2e` | Send real stickers to the paired account's self-chat. Stop the listener first. Add `-- --story <url>` for an active story. |
 
+## Running tests by module
+
+Run `npm test` for all offline tests. To exercise just one module, run its test files directly from the project root. For example, `node --test src/modules/requests/tests/*.test.ts` checks command parsing, queue behavior and clip replies using a simulated WhatsApp connection.
+
+Each module owns its `tests/` directory. Storage and runtime follow the same layout. The root [test directory](test/) holds repository-wide architecture checks and the end-to-end flow. Run `npm run e2e` separately with an authenticated session for real WhatsApp delivery.
+
 ## Session and provider keys
 
 New installations store the encrypted WhatsApp session in `session/` at the project root. Git ignores this path. The encryption key stays in `~/.config/sticker-bot/key`. Existing installations reuse the session under `~/.local/state/sticker-bot/session/` or `~/.local/state/figurinha-bot/sessao/` with its original key and lock. For an existing installation, a local `session` symlink can point to that directory.

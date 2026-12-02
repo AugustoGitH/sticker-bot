@@ -20,7 +20,7 @@
     "convert": "node --env-file-if-exists=.env src/entrypoints/convert-cli.ts",
     "e2e": "node --env-file-if-exists=.env test/e2e.ts",
     "typecheck": "tsc",
-    "test": "node --test test/*.test.ts",
+    "test": "node --test \"src/**/tests/*.test.ts\" \"test/**/*.test.ts\"",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {

@@ -29,7 +29,7 @@ The paired WhatsApp account is the principal authorized to request stickers. Wha
 
 ## Verification and limits
 
-Run `npm run check` for type checking, architecture checks and the [offline regression suite](test/sticker.test.ts). Its mocked WhatsApp cases cover unauthorized authors, commands in groups, self-chat identity, excluded destinations, view-once media, expiration, duplicate inputs, private prompts, quota and restriction handling. Storage and provider tests exercise encryption, tampering, lock recovery, redirects, cache expiry and selected error paths. Socket configuration and the absence of an application read-receipt call are source-level checks. Actual presence, read indicators and expiry on recipients’ devices require an observation on WhatsApp. The [authenticated suite](test/e2e.ts) exercises real self-chat delivery with exclusive session access.
+Run `npm run check` for type checking, architecture checks and the offline regression suites. The [requests tests](src/modules/requests/tests) use a simulated WhatsApp connection and cover unauthorized authors, commands in groups, self-chat identity, excluded destinations, view-once media, expiration, duplicate inputs, private prompts, quota and restriction handling. [Storage](src/storage/tests) and [provider tests](src/modules/links/tests) exercise encryption, tampering, lock recovery, redirects, cache expiry and selected error paths. Socket configuration and the absence of an application read-receipt call are source-level checks. Actual presence, read indicators and expiry on recipients’ devices require an observation on WhatsApp. The [authenticated suite](test/e2e.ts) exercises real self-chat delivery with exclusive session access.
 
 | Boundary | Current limitation |
 | --- | --- |

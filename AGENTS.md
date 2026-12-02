@@ -21,4 +21,4 @@ Review the [security gates](SECURITY.md) when changing authorization, privacy, s
 
 ## Verification
 
-Run `npm run check` from the project root. The offline suite in `test/sticker.test.ts` uses mocked WhatsApp and provider connections, temporary storage and local FFmpeg fixtures. Use the authenticated `test/e2e.ts` suite when real self-chat delivery is part of the task. It requires an existing pairing and exclusive access to the session. Phone rendering and forwarding need separate device checks.
+Run `npm run check` from the project root. Place offline tests of a single capability in its own `tests/` directory. Keep related fixtures there. Put cross-module integration, end-to-end flows and repository-wide architecture checks in the root `test/` directory. Use the authenticated `test/e2e.ts` suite when real self-chat delivery is part of the task. It requires an existing pairing and exclusive access to the session. Phone rendering and forwarding need separate device checks.

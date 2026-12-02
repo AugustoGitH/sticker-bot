@@ -7,10 +7,14 @@ import ts from 'typescript';
 const source = resolve('src');
 const modules = resolve(source, 'modules') + sep;
 
+function productionFiles(root: string): string[] {
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter(file => file.endsWith('.ts') && !file.split(sep).includes('tests'));
+}
+
 test('production code uses the public entry point of other capabilities', () => {
   const violations: string[] = [];
-  for (const file of readdirSync(source, { recursive: true, encoding: 'utf8' })) {
-    if (!file.endsWith('.ts')) continue;
+  for (const file of productionFiles(source)) {
     const absolute = resolve(source, file);
     const owner = absolute.startsWith(modules) ? absolute.slice(modules.length).split(sep)[0] : undefined;
     const { importedFiles } = ts.preProcessFile(readFileSync(absolute, 'utf8'));
@@ -31,8 +35,8 @@ test('production code uses the public entry point of other capabilities', () => 
 
 test('capabilities keep named types and declarative constants with their owner', () => {
   const violations: string[] = [];
-  for (const file of readdirSync(modules, { recursive: true, encoding: 'utf8' })) {
-    if (!file.endsWith('.ts') || file.endsWith('.d.ts')) continue;
+  for (const file of productionFiles(modules)) {
+    if (file.endsWith('.d.ts')) continue;
     const content = readFileSync(resolve(modules, file), 'utf8');
     const sourceFile = ts.createSourceFile(file, content, ts.ScriptTarget.Latest);
     for (const statement of sourceFile.statements) {
@@ -55,7 +59,7 @@ test('capability and compound operation roots contain only entry points and decl
   const roots = readdirSync(modules, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name);
-  for (const file of readdirSync(modules, { recursive: true, encoding: 'utf8' })) {
+  for (const file of productionFiles(modules)) {
     if (file.endsWith('/main.ts')) roots.push(dirname(file));
   }
   const misplaced: string[] = [];
@@ -70,7 +74,7 @@ test('capability and compound operation roots contain only entry points and decl
 });
 
 test('requests groups its implementations by responsibility', () => {
-  const categories = new Set(['factories', 'stores', 'utils']);
+  const categories = new Set(['factories', 'stores', 'utils', 'tests']);
   const uncategorized = readdirSync(resolve(modules, 'requests'), { withFileTypes: true })
     .filter(entry => entry.isDirectory() && !categories.has(entry.name))
     .map(entry => entry.name);
@@ -79,7 +83,7 @@ test('requests groups its implementations by responsibility', () => {
 
 test('production consumers enter categories through their index', () => {
   const roles = new Set(['utils', 'libs', 'services', 'errors', 'providers', 'stores', 'factories']);
-  const files = readdirSync(source, { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.ts'));
+  const files = productionFiles(source);
   const categories = new Set<string>();
   for (const file of files.filter(file => file.startsWith('modules' + sep))) {
     for (let dir = dirname(resolve(source, file)); dir.startsWith(modules); dir = dirname(dir)) {
@@ -105,7 +109,7 @@ test('production consumers enter categories through their index', () => {
 
 test('each main.ts contains imports and one exported implementation', () => {
   const violations: string[] = [];
-  for (const file of readdirSync(source, { recursive: true, encoding: 'utf8' })) {
+  for (const file of productionFiles(source)) {
     if (!file.endsWith('/main.ts')) continue;
     const content = readFileSync(resolve(source, file), 'utf8');
     const statements = ts.createSourceFile(file, content, ts.ScriptTarget.Latest).statements
