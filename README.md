@@ -2,6 +2,10 @@
 
 Turn photos, GIFs, videos and TikTok or Instagram links into WhatsApp stickers. Sticker Bot runs locally and pairs with your existing WhatsApp account as a linked device.
 
+[Watch the Sticker Bot demo (1 min 49 s, MP4)](docs/media/sticker-bot-demo.mp4)
+
+<a href="https://github.com/AugustoGitH/sticker-bot#start-of-content"><img src="docs/media/star-sticker-bot.svg" width="820" alt="Augusto Westphal invites you to star Sticker Bot on GitHub." /></a>
+
 ## Getting started
 
 Use Node.js 24 or newer and npm. Install FFmpeg with ffprobe for media conversion, and yt-dlp for TikTok and Instagram posts. The session lock uses Linux's `/proc` filesystem.
