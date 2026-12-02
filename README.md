@@ -2,11 +2,14 @@
 
 Turn photos, GIFs, videos and TikTok or Instagram links into WhatsApp stickers. Sticker Bot runs locally and pairs with your existing WhatsApp account as a linked device.
 
-<video controls playsinline preload="metadata" width="820" src="https://raw.githubusercontent.com/AugustoGitH/sticker-bot/main/docs/media/sticker-bot-demo.mp4" aria-label="Sticker Bot demo"></video>
+<p align="center">
+  <a href="https://github.com/AugustoGitH/sticker-bot#start-of-content"><img src="docs/media/star-sticker-bot.svg" width="820" alt="Augusto Westphal invites you to star Sticker Bot on GitHub." /></a>
+</p>
 
-[![Play the full Sticker Bot demo (1 min 49 s)](docs/media/demo-preview.gif)](https://raw.githubusercontent.com/AugustoGitH/sticker-bot/main/docs/media/sticker-bot-demo.mp4)
-
-<a href="https://github.com/AugustoGitH/sticker-bot#start-of-content"><img src="docs/media/star-sticker-bot.svg" width="820" alt="Augusto Westphal invites you to star Sticker Bot on GitHub." /></a>
+<p align="center">
+  <video controls playsinline preload="metadata" width="820" src="https://raw.githubusercontent.com/AugustoGitH/sticker-bot/main/docs/media/sticker-bot-demo.mp4" aria-label="Sticker Bot demo"></video>
+  <a href="https://raw.githubusercontent.com/AugustoGitH/sticker-bot/main/docs/media/sticker-bot-demo.mp4"><img src="docs/media/demo-preview.gif" width="820" alt="Play the full Sticker Bot demo (1 min 49 s)" /></a>
+</p>
 
 ## Getting started
 
